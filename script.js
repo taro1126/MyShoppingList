@@ -1023,49 +1023,85 @@ document.addEventListener("click", event => {
   }
 });
 
-const safariTutorial = document.getElementById("safariTutorial");
-const SAFARI_TUTORIAL_DISMISSED_KEY = "kagomemoSafariTutorialDismissed";
+const appTutorial = document.getElementById("appTutorial");
+const TUTORIAL_DISMISSED_KEY = "kagomemoSafariTutorialDismissed";
 
-function shouldShowSafariTutorial() {
+function getTutorialPlatform() {
   const userAgent = navigator.userAgent;
   const isIOS = /iPhone|iPad|iPod/i.test(userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const isSafari = /Safari/i.test(userAgent) &&
     !/(CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo|GSA)/i.test(userAgent);
+  const isAndroidChrome = /Android/i.test(userAgent) &&
+    /Chrome\/\d+/i.test(userAgent) &&
+    !/(EdgA|OPR|SamsungBrowser|UCBrowser|DuckDuckGo|YaBrowser|GSA)/i.test(userAgent);
   const isStandalone = navigator.standalone === true ||
     window.matchMedia("(display-mode: standalone)").matches;
 
-  if (!isIOS || !isSafari || isStandalone) return false;
+  if (isStandalone) return null;
+  if (isIOS && isSafari) return "ios-safari";
+  if (isAndroidChrome) return "android-chrome";
+  return null;
+}
 
+function hasDismissedTutorial() {
   try {
-    return localStorage.getItem(SAFARI_TUTORIAL_DISMISSED_KEY) !== "true";
+    return localStorage.getItem(TUTORIAL_DISMISSED_KEY) === "true";
   } catch (error) {
-    return false;
+    return true;
   }
 }
 
-if (safariTutorial) {
-  const dismissSafariTutorial = () => safariTutorial.close();
+function configureTutorial(platform) {
+  const description = document.getElementById("appTutorialDescription");
+  const steps = document.getElementById("appTutorialSteps");
+  const instructions = platform === "android-chrome"
+    ? [
+        "Chrome右上の「︙」メニューをタップ",
+        "「アプリをインストール」または「ホーム画面に追加」を選ぶ",
+        "確認画面で「インストール」または「追加」をタップ"
+      ]
+    : [
+        "Safariの共有ボタンをタップ",
+        "「ホーム画面に追加」を選ぶ",
+        "右上の「追加」をタップ"
+      ];
 
-  document.getElementById("safariTutorialClose")
-    .addEventListener("click", dismissSafariTutorial);
-  document.getElementById("safariTutorialDone")
-    .addEventListener("click", dismissSafariTutorial);
+  description.textContent = platform === "android-chrome"
+    ? "Chromeからインストールすると、ホーム画面のアイコンからすぐに開けます。"
+    : "ホーム画面に追加すると、次からアイコンをタップしてすぐに開けます。";
+  steps.replaceChildren(...instructions.map(instruction => {
+    const step = document.createElement("li");
+    step.textContent = instruction;
+    return step;
+  }));
+}
 
-  safariTutorial.addEventListener("click", event => {
-    if (event.target === safariTutorial) dismissSafariTutorial();
+if (appTutorial) {
+  const dismissTutorial = () => appTutorial.close();
+
+  document.getElementById("appTutorialClose")
+    .addEventListener("click", dismissTutorial);
+  document.getElementById("appTutorialDone")
+    .addEventListener("click", dismissTutorial);
+
+  appTutorial.addEventListener("click", event => {
+    if (event.target === appTutorial) dismissTutorial();
   });
 
-  safariTutorial.addEventListener("close", () => {
+  appTutorial.addEventListener("close", () => {
     try {
-      localStorage.setItem(SAFARI_TUTORIAL_DISMISSED_KEY, "true");
+      localStorage.setItem(TUTORIAL_DISMISSED_KEY, "true");
     } catch (error) {
       // チュートリアル表示に支障が出ないよう、保存できない場合は無視する。
     }
   });
 
-  if (shouldShowSafariTutorial() && typeof safariTutorial.showModal === "function") {
-    requestAnimationFrame(() => safariTutorial.showModal());
+  const tutorialPlatform = getTutorialPlatform();
+  if (tutorialPlatform && !hasDismissedTutorial() &&
+      typeof appTutorial.showModal === "function") {
+    configureTutorial(tutorialPlatform);
+    requestAnimationFrame(() => appTutorial.showModal());
   }
 }
 

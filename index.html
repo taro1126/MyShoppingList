@@ -54,16 +54,20 @@
             </ul>
             <div class="app-version">
               <span>バージョン</span>
-              <strong>v1.3.1</strong>
+              <strong>v1.4.0</strong>
             </div>
             <h3>更新履歴</h3>
             <div class="release-note">
-              <time datetime="2026-11-25">2026.11.25</time>
-              <span>v1.3.1 — 複数行の商品追加前に確認メッセージを表示。</span>
+              <time datetime="2026-11-29">2026.11.29</time>
+              <span>v1.4.0 — 初回チュートリアルをAndroid Chromeにも対応。</span>
             </div>
             <details class="release-history">
               <summary>過去の更新履歴を見る</summary>
               <div class="release-history-list">
+                <div class="release-note">
+                  <time datetime="2026-11-25">2026.11.25</time>
+                  <span>v1.3.1 — 複数行の商品追加前に確認メッセージを表示。</span>
+                </div>
                 <div class="release-note">
                   <time datetime="2026-11-24">2026.11.24</time>
                   <span>v1.3.0 — Safariで初めて開いたときに、ホーム画面への追加方法と基本操作を案内。アプリ内フォントをZen Maru Gothicに統一。</span>
@@ -116,13 +120,13 @@
   </div>
   <div id="appToast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <dialog id="safariTutorial" class="safari-tutorial" aria-labelledby="safariTutorialTitle" aria-describedby="safariTutorialDescription">
-    <button id="safariTutorialClose" class="tutorial-close" type="button" aria-label="チュートリアルを閉じる">×</button>
+  <dialog id="appTutorial" class="app-tutorial" aria-labelledby="appTutorialTitle" aria-describedby="appTutorialDescription">
+    <button id="appTutorialClose" class="tutorial-close" type="button" aria-label="チュートリアルを閉じる">×</button>
     <p class="tutorial-eyebrow">はじめての方へ</p>
-    <h2 id="safariTutorialTitle">かごメモをホーム画面に追加</h2>
-    <p id="safariTutorialDescription" class="tutorial-description">ホーム画面に追加すると、次からアイコンをタップしてすぐに開けます。</p>
+    <h2 id="appTutorialTitle">かごメモをホーム画面に追加</h2>
+    <p id="appTutorialDescription" class="tutorial-description">ホーム画面に追加すると、次からアイコンをタップしてすぐに開けます。</p>
 
-    <ol class="tutorial-steps">
+    <ol id="appTutorialSteps" class="tutorial-steps">
       <li>Safariの共有ボタンをタップ</li>
       <li>「ホーム画面に追加」を選ぶ</li>
       <li>右上の「追加」をタップ</li>
@@ -133,7 +137,7 @@
       <p>商品を入力して追加し、買ったらチェック。商品名をタップすると編集・削除できます。</p>
     </div>
 
-    <button id="safariTutorialDone" class="tutorial-done" type="button">使いはじめる</button>
+    <button id="appTutorialDone" class="tutorial-done" type="button">使いはじめる</button>
   </dialog>
 
   <script src="./script.js"></script>
