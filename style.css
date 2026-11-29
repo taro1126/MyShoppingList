@@ -221,6 +221,18 @@ body {
   cursor: pointer;
 }
 
+.backup-actions button:hover {
+  background: #f2f6f2;
+  color: var(--green-dark);
+}
+
+.backup-actions button:active {
+  background: #e7efe8;
+  color: var(--green-dark);
+  opacity: 1;
+  transform: none;
+}
+
 .app-tutorial {
   position: fixed;
   inset: 0;
