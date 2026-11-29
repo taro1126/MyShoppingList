@@ -670,7 +670,7 @@ function deleteItem(id) {
   pendingCompletedHide.delete(id);
 
   const [item] = items.splice(index, 1);
-  pendingUndoItems.push({ item, index, expiresAt: Date.now() + UNDO_DURATION_MS });
+  pendingUndoItems.push({ type: "item", item, index, expiresAt: Date.now() + UNDO_DURATION_MS });
 
   saveItems();
   displayItems();
@@ -686,9 +686,29 @@ function undoDelete() {
     return;
   }
 
-  const restoreIndex = Math.min(deleted.index, items.length);
-  items.splice(restoreIndex, 0, deleted.item);
-  saveItems();
+  if (deleted.type === "category") {
+    if (!categories.includes(deleted.category)) {
+      categories.splice(Math.min(deleted.index, categories.length), 0, deleted.category);
+    }
+    const movedItemIds = new Set(deleted.movedItemIds);
+    items.forEach(item => {
+      if (movedItemIds.has(String(item.id))) item.category = deleted.category;
+    });
+    pendingUndoItems.forEach(entry => {
+      if (entry.type === "item" && movedItemIds.has(String(entry.item.id))) {
+        entry.item.category = deleted.category;
+      }
+    });
+    if (deleted.wasCollapsed) collapsedCategories.add(deleted.category);
+    saveCategories();
+    saveItems();
+    saveCollapsedCategories();
+    updateCategorySelect();
+  } else {
+    const restoreIndex = Math.min(deleted.index, items.length);
+    items.splice(restoreIndex, 0, deleted.item);
+    saveItems();
+  }
   displayItems();
   updateUndoNotice();
 }
@@ -707,10 +727,16 @@ function updateUndoNotice() {
     return;
   }
 
-  const latest = pendingUndoItems[pendingUndoItems.length - 1].item;
-  message.textContent = pendingUndoItems.length > 1
-    ? `「${latest.name}」など${pendingUndoItems.length}件を削除しました`
-    : `「${latest.name}」を削除しました`;
+  const latest = pendingUndoItems[pendingUndoItems.length - 1];
+  if (latest.type === "category") {
+    message.textContent = `カテゴリ「${latest.category}」を削除しました`;
+  } else {
+    const pendingItemDeletes = pendingUndoItems.filter(entry => entry.type === "item");
+    message.textContent = pendingItemDeletes.length > 1 &&
+      pendingItemDeletes.length === pendingUndoItems.length
+      ? `「${latest.item.name}」など${pendingUndoItems.length}件を削除しました`
+      : `「${latest.item.name}」を削除しました`;
+  }
   notice.hidden = false;
 
   const nextExpiry = Math.min(...pendingUndoItems.map(entry => entry.expiresAt));
@@ -795,12 +821,21 @@ function deleteCategory(category) {
 
   if (!confirm(
     "「" + category + "」を削除します。\n" +
-    "このカテゴリの商品は別のカテゴリに移動します。"
+    "このカテゴリの商品は別のカテゴリに移動します。\n" +
+    "削除後5秒以内なら「元に戻す」で復元できます。"
   )) {
     return;
   }
 
   const destination = categories.find(name => name !== category);
+  const categoryIndex = categories.indexOf(category);
+  const movedItemIds = items
+    .filter(item => item.category === category)
+    .map(item => String(item.id));
+  pendingUndoItems
+    .filter(entry => entry.type === "item" && entry.item.category === category)
+    .forEach(entry => movedItemIds.push(String(entry.item.id)));
+  const wasCollapsed = collapsedCategories.has(category);
 
   items.forEach(item => {
     if (item.category === category) {
@@ -810,12 +845,21 @@ function deleteCategory(category) {
 
   categories = categories.filter(name => name !== category);
   collapsedCategories.delete(category);
+  pendingUndoItems.push({
+    type: "category",
+    category,
+    index: categoryIndex,
+    movedItemIds,
+    wasCollapsed,
+    expiresAt: Date.now() + UNDO_DURATION_MS
+  });
   saveCollapsedCategories();
 
   saveCategories();
   saveItems();
   updateCategorySelect();
   displayItems();
+  updateUndoNotice();
 }
 
 // カテゴリ選択欄
