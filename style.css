@@ -227,10 +227,10 @@ body {
 }
 
 .backup-actions button:active {
-  background: #e7efe8;
+  background: #d6e4d8;
   color: var(--green-dark);
   opacity: 1;
-  transform: none;
+  transform: scale(0.98);
 }
 
 .app-tutorial {
