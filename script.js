@@ -192,6 +192,150 @@ function showAppToast(message) {
   }, 2200);
 }
 
+const BACKUP_FORMAT = "kagomemo-backup";
+const BACKUP_VERSION = 1;
+
+function createBackupFilename() {
+  const now = new Date();
+  const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+  return `kagomemo-backup-${date}.json`;
+}
+
+function createBackupFile() {
+  const backup = {
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
+    exportedAt: new Date().toISOString(),
+    data: {
+      categories: [...categories],
+      items: items.map(item => ({
+        id: item.id,
+        name: item.name,
+        checked: item.checked,
+        category: item.category
+      })),
+      showCompletedItems: showCompleted,
+      collapsedCategories: [...collapsedCategories]
+    }
+  };
+  return new File([JSON.stringify(backup, null, 2)], createBackupFilename(), {
+    type: "application/json",
+    lastModified: Date.now()
+  });
+}
+
+function downloadBackupFile(file) {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = file.name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function exportBackup() {
+  const file = createBackupFile();
+  const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  if (isIOS && navigator.share && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: "かごメモのバックアップ" });
+      showAppToast("バックアップを共有しました");
+      return;
+    } catch (error) {
+      if (error.name === "AbortError") return;
+    }
+  }
+
+  downloadBackupFile(file);
+  showAppToast("バックアップファイルを保存しました");
+}
+
+function validateBackup(backup) {
+  if (!backup || backup.format !== BACKUP_FORMAT || backup.version !== BACKUP_VERSION ||
+      !backup.data || !Array.isArray(backup.data.categories) || !Array.isArray(backup.data.items)) {
+    throw new Error("unsupported backup format");
+  }
+
+  const nextCategories = backup.data.categories;
+  if (nextCategories.length === 0 ||
+      !nextCategories.every(category => typeof category === "string" && category.trim() !== "") ||
+      new Set(nextCategories).size !== nextCategories.length) {
+    throw new Error("invalid categories");
+  }
+
+  const seenIds = new Set();
+  const nextItems = backup.data.items.map(item => {
+    if (!item || (typeof item.id !== "string" && typeof item.id !== "number") ||
+        String(item.id).trim() === "" || typeof item.name !== "string" || item.name.trim() === "" ||
+        typeof item.checked !== "boolean" || !nextCategories.includes(item.category)) {
+      throw new Error("invalid item");
+    }
+    const id = String(item.id);
+    if (seenIds.has(id)) throw new Error("duplicate item id");
+    seenIds.add(id);
+    return { id: item.id, name: item.name, checked: item.checked, category: item.category };
+  });
+
+  return {
+    categories: [...nextCategories],
+    items: nextItems,
+    showCompleted: typeof backup.data.showCompletedItems === "boolean"
+      ? backup.data.showCompletedItems
+      : false,
+    collapsedCategories: Array.isArray(backup.data.collapsedCategories)
+      ? [...new Set(backup.data.collapsedCategories.filter(category => nextCategories.includes(category)))]
+      : []
+  };
+}
+
+async function importBackupFile(file) {
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    const restored = validateBackup(parsed);
+    const confirmed = confirm(
+      `バックアップからカテゴリ${restored.categories.length}件・商品${restored.items.length}件を読み込みます。現在のリストは置き換わります。続けますか？`
+    );
+    if (!confirmed) return;
+
+    if (undoExpiryTimer) clearTimeout(undoExpiryTimer);
+    undoExpiryTimer = null;
+    pendingUndoItems = [];
+    for (const timer of completedHideTimers.values()) clearTimeout(timer);
+    completedHideTimers.clear();
+    pendingCompletedHide.clear();
+
+    categories = restored.categories;
+    items = restored.items;
+    showCompleted = restored.showCompleted;
+    collapsedCategories = new Set(restored.collapsedCategories);
+
+    saveCategories();
+    saveItems();
+    saveCollapsedCategories();
+    localStorage.setItem("showCompletedItems", String(showCompleted));
+    updateCategorySelect();
+    displayItems();
+    updateUndoNotice();
+    showAppToast("バックアップを読み込みました");
+  } catch (error) {
+    alert("このバックアップファイルを読み込めませんでした。かごメモのJSONファイルを選んでください。");
+  }
+}
+
+document.getElementById("exportBackupButton")?.addEventListener("click", exportBackup);
+document.getElementById("importBackupButton")?.addEventListener("click", () => {
+  document.getElementById("backupFileInput")?.click();
+});
+document.getElementById("backupFileInput")?.addEventListener("change", event => {
+  const input = event.currentTarget;
+  importBackupFile(input.files?.[0]).finally(() => { input.value = ""; });
+});
+
 function closeCategoryActions(actions) {
   actions.classList.remove("actions-open");
   actions.classList.add("actions-dismissed");

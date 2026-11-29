@@ -183,6 +183,44 @@ body {
   vertical-align: -1px;
 }
 
+.backup-section {
+  margin: 10px 0 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
+.help-content .backup-section h3 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.backup-section p {
+  margin: 6px 0 10px;
+  color: #68746a;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.backup-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.backup-actions button {
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 1px solid #dce5dc;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--green-dark);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
 .app-tutorial {
   position: fixed;
   inset: 0;

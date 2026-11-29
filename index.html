@@ -52,18 +52,31 @@
               <li>カテゴリの「⋯」→<svg class="instruction-icon instruction-copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2.5" /><path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-8A2.5 2.5 0 0 0 3 5.5v8A2.5 2.5 0 0 0 5.5 16H8" /></svg>で未購入商品をコピー。</li>
               <li>削除後は5秒以内なら「元に戻す」で復元。</li>
             </ul>
+            <section class="backup-section" aria-labelledby="backupHeading">
+              <h3 id="backupHeading">バックアップ</h3>
+              <p>リストをJSONファイルに保存・読み込みできます。iPhoneでは共有メニューから「ファイルに保存」を選んでください。</p>
+              <div class="backup-actions">
+                <button id="exportBackupButton" type="button">バックアップを保存</button>
+                <button id="importBackupButton" type="button">読み込む</button>
+              </div>
+              <input id="backupFileInput" type="file" accept=".json,application/json" hidden>
+            </section>
             <div class="app-version">
               <span>バージョン</span>
-              <strong>v1.4.0</strong>
+              <strong>v1.5.0</strong>
             </div>
             <h3>更新履歴</h3>
             <div class="release-note">
               <time datetime="2026-11-29">2026.11.29</time>
-              <span>v1.4.0 — 初回チュートリアルをAndroid Chromeにも対応。</span>
+              <span>v1.5.0 — JSON形式の手動バックアップ・読み込みに対応。</span>
             </div>
             <details class="release-history">
               <summary>過去の更新履歴を見る</summary>
               <div class="release-history-list">
+                <div class="release-note">
+                  <time datetime="2026-11-29">2026.11.29</time>
+                  <span>v1.4.0 — 初回チュートリアルをAndroid Chromeにも対応。</span>
+                </div>
                 <div class="release-note">
                   <time datetime="2026-11-25">2026.11.25</time>
                   <span>v1.3.1 — 複数行の商品追加前に確認メッセージを表示。</span>
